@@ -1,0 +1,82 @@
+model:
+  model_type: muse-gan
+  params:
+    config:
+      learning_rate: 1e-4
+      beta1: 0.5
+      beta2: 0.999
+
+      generator:
+        module: models.generator
+        model_class_name: BarGenerator
+        kwargs:
+          input_size: 128
+          out_channels: 5
+
+      discriminator:
+        module: models.discriminator
+        model_class_name:  Discriminator
+        kwargs:
+          in_channels: 5
+          out_channels: 1
+
+      optimizer:
+        generator:
+          learning_rate: 1e-4
+          beta1: 0.5
+          beta2: 0.9
+        discriminator:
+          learning_rate: 1e-4
+          beta1: 0.5
+          beta2: 0.9
+
+      training:
+            max_steps: 1000
+            log_steps: 50
+            save_checkpoints_steps: 5
+            d_steps: 5
+            g_steps: 1
+            warmup_steps: 5
+            lambda_gp: 10.0
+
+dataloaders:
+  validation:
+    name: "for_musegan"
+    root: "_data"
+    split: "test"
+    download: True
+    transforms:
+      - folk_rnn:    
+    batch_size: 128
+    num_workers: 8
+    collate_fn: "pad_collate_single_sequence"
+
+  train:
+    - dataset:
+        name: "for_musegan"
+        root: "_data"
+        split: "train"
+        download: False
+        transforms:
+          - folk_rnn:
+        
+        batch_size: 128
+        num_workers: 8
+        collate_fn: "pad_collate_single_sequence"
+
+lightning:
+  trainer:
+    benchmark: True
+    max_epochs: 200
+
+callbacks:
+  - model_checkpoint:
+      filename: "{epoch:06}"
+      verbose: True
+      save_last: True
+  - checkpoint_every_n_steps:
+      save_step_frequency: 1000
+      prefix: "N-Step-Checkpoint"
+      use_modelcheckpoint_filename: False
+  - setup_callback:
+  - cuda_callback:
